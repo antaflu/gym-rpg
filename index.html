@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GYM RPG</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GYM RPG">
+<meta name="theme-color" content="#0F0F0F">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F2F0EB;
+  --surface: #FFFFFF;
+  --text: #0F0F0F;
+  --muted: #999;
+  --border: #E5E3DC;
+  --accent: #D4FF4F;
+  --radius: 18px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Instrument Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 80px;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 22px 8px;
+}
+.logo { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 3px; }
+.header-date { font-size: 11px; color: var(--muted); letter-spacing: .5px; }
+.header-xp { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; }
+.level-wrap { padding: 10px 22px 0; }
+.level-card {
+  background: var(--text);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 24px 22px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.level-card::after {
+  content:'';
+  position:absolute;
+  bottom:-50px;right:-50px;
+  width:200px;height:200px;
+  background:rgba(212,255,79,.06);
+  border-radius:50%;
+  pointer-events:none;
+}
+.lc-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+.lc-level-label { font-size:10px; letter-spacing:2px; opacity:.45; text-transform:uppercase; }
+.lc-level-num { font-family:'Bebas Neue',sans-serif; font-size:80px; line-height:.9; letter-spacing:2px; }
+.lc-title-badge {
+  background:rgba(212,255,79,.15);
+  border:1px solid rgba(212,255,79,.3);
+  color:var(--accent);
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+  padding:5px 10px; border-radius:99px;
+  align-self:flex-start; margin-top:6px;
+}
+.xp-bar-bg { background:rgba(255,255,255,.1); border-radius:99px; height:5px; overflow:hidden; margin-bottom:8px; }
+.xp-bar-fill { height:100%; background:var(--accent); border-radius:99px; transition:width .9s cubic-bezier(.22,1,.36,1); }
+.xp-bar-labels { display:flex; justify-content:space-between; font-size:11px; opacity:.45; }
+.chips { display:flex; gap:8px; padding:12px 22px 0; overflow-x:auto; scrollbar-width:none; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { background:var(--surface); border:1px solid var(--border); border-radius:99px; padding:7px 14px; font-size:12px; white-space:nowrap; display:flex; align-items:center; gap:5px; }
+.chip b { font-weight:600; }
+.section { padding:22px 22px 0; }
+.sec-title { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1.5px; color:var(--muted); margin-bottom:10px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.day-selector { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.day-btn {
+  background:var(--surface); border:1.5px solid var(--border);
+  border-radius:var(--radius); padding:18px 16px; cursor:pointer;
+  text-align:left; transition:all .15s; font-family:'Instrument Sans',sans-serif;
+}
+.day-btn.selected { border-color:var(--text); background:var(--text); color:white; }
+.day-btn-label { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:1px; margin-bottom:2px; }
+.day-btn-sub { font-size:11px; opacity:.55; letter-spacing:.5px; }
+.exercise-list { display:flex; flex-direction:column; }
+.ex-row {
+  display:flex; align-items:center; gap:14px;
+  padding:14px 18px; border-bottom:1px solid var(--border);
+  cursor:pointer; transition:background .1s; user-select:none;
+}
+.ex-row:last-child { border-bottom:none; }
+.ex-row:active { background:var(--bg); }
+.ex-check {
+  width:26px; height:26px; border-radius:50%;
+  border:1.5px solid var(--border); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; transition:all .15s;
+}
+.ex-row.done .ex-check { background:var(--text); border-color:var(--text); color:white; }
+.ex-info { flex:1; min-width:0; }
+.ex-name { font-size:14px; font-weight:500; }
+.ex-detail { font-size:11px; color:var(--muted); margin-top:1px; }
+.ex-weight { font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:.5px; text-align:right; line-height:1.1; }
+.ex-weight-unit { font-size:10px; color:var(--muted); font-family:'Instrument Sans',sans-serif; font-weight:400; }
+.po-badge { font-size:10px; background:rgba(212,255,79,.25); color:#5a6600; border-radius:99px; padding:2px 7px; white-space:nowrap; }
+.gym-footer { padding:14px 18px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.gym-xp-val { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; color:#5a6600; }
+.gym-btns { display:flex; gap:8px; }
+.btn-sm { padding:8px 14px; border-radius:10px; font-size:13px; font-weight:500; cursor:pointer; border:1.5px solid var(--border); background:none; font-family:'Instrument Sans',sans-serif; transition:all .15s; }
+.btn-sm.primary { background:var(--text); color:white; border-color:var(--text); }
+.btn-sm:disabled { opacity:.3; cursor:not-allowed; }
+.cardio-card { padding:18px; }
+.cardio-tabs { display:flex; gap:8px; margin-bottom:16px; }
+.c-tab { padding:7px 14px; border-radius:99px; font-size:13px; border:1.5px solid var(--border); cursor:pointer; background:none; font-family:'Instrument Sans',sans-serif; transition:all .15s; }
+.c-tab.active { background:var(--text); border-color:var(--text); color:white; }
+.km-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.km-stepper { display:flex; align-items:center; gap:16px; }
+.km-btn { width:42px; height:42px; border-radius:50%; border:1.5px solid var(--border); background:none; font-size:22px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .1s; font-family:'Instrument Sans',sans-serif; line-height:1; }
+.km-btn:active { background:var(--bg); }
+.km-big { font-family:'Bebas Neue',sans-serif; font-size:48px; letter-spacing:2px; min-width:80px; text-align:center; line-height:1; }
+.km-unit-label { font-size:12px; color:var(--muted); }
+.log-cardio-btn { width:100%; padding:13px; background:var(--text); color:white; border:none; border-radius:12px; font-size:14px; font-weight:600; cursor:pointer; font-family:'Instrument Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; transition:opacity .15s; }
+.log-cardio-btn:disabled { opacity:.35; cursor:not-allowed; }
+.supp-row { display:flex; align-items:center; gap:14px; padding:14px 18px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .1s; user-select:none; }
+.supp-row:last-child { border-bottom:none; }
+.supp-row.logged { background:var(--text); color:white; }
+.supp-row.logged .supp-sub { color:rgba(255,255,255,.45); }
+.supp-icon { font-size:20px; width:38px; height:38px; border-radius:11px; background:var(--bg); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.supp-row.logged .supp-icon { background:rgba(255,255,255,.1); }
+.supp-info { flex:1; }
+.supp-name { font-size:14px; font-weight:500; }
+.supp-sub { font-size:11px; color:var(--muted); margin-top:1px; }
+.supp-right { display:flex; align-items:center; gap:8px; }
+.supp-xp { font-family:'Bebas Neue',sans-serif; font-size:17px; letter-spacing:.5px; color:#5a6600; }
+.supp-row.logged .supp-xp { color:var(--accent); }
+.undo-btn { background:rgba(255,255,255,.15); border:none; border-radius:8px; color:white; font-size:11px; padding:4px 9px; cursor:pointer; font-family:'Instrument Sans',sans-serif; }
+.protein-card { padding:18px; }
+.protein-top { display:flex; align-items:center; gap:16px; margin-bottom:14px; }
+.protein-ring { position:relative; width:68px; height:68px; flex-shrink:0; }
+.protein-ring svg { transform:rotate(-90deg); }
+.ring-pct { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-family:'Bebas Neue',sans-serif; font-size:15px; }
+.protein-goal-txt { font-size:18px; font-weight:600; }
+.protein-sub { font-size:12px; color:var(--muted); }
+.protein-entries { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; max-height:160px; overflow-y:auto; }
+.p-entry { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; background:var(--bg); border-radius:10px; font-size:13px; }
+.p-entry-remove { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; line-height:1; padding:0 2px; }
+.p-quick-btns { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.p-quick { padding:7px 12px; border:1.5px solid var(--border); border-radius:99px; font-size:12px; background:none; cursor:pointer; font-family:'Instrument Sans',sans-serif; transition:all .1s; }
+.p-quick:active { background:var(--bg); }
+.protein-add-row { display:flex; gap:8px; }
+.p-input { flex:1; padding:11px 14px; border:1.5px solid var(--border); border-radius:11px; font-size:14px; font-family:'Instrument Sans',sans-serif; background:var(--bg); outline:none; }
+.p-input:focus { border-color:var(--text); }
+.p-add-btn { padding:11px 16px; background:var(--text); color:white; border:none; border-radius:11px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Instrument Sans',sans-serif; }
+.p-goal-note { font-size:11px; color:var(--muted); margin-top:10px; text-align:center; }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); display:flex; align-items:flex-end; justify-content:center; z-index:200; opacity:0; pointer-events:none; transition:opacity .25s; }
+.modal-overlay.show { opacity:1; pointer-events:all; }
+.modal-sheet { background:var(--surface); border-radius:24px 24px 0 0; padding:28px 22px 44px; width:100%; max-width:480px; transform:translateY(30px); transition:transform .35s cubic-bezier(.22,1,.36,1); }
+.modal-overlay.show .modal-sheet { transform:translateY(0); }
+.modal-handle { width:36px; height:4px; background:var(--border); border-radius:99px; margin:0 auto 22px; }
+.loot-emoji-big { font-size:60px; text-align:center; margin-bottom:10px; animation:pop .5s .1s both; }
+@keyframes pop { 0%{transform:scale(0) rotate(-10deg)} 70%{transform:scale(1.15) rotate(3deg)} 100%{transform:scale(1) rotate(0)} }
+.modal-title { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:1px; text-align:center; margin-bottom:6px; }
+.modal-sub { font-size:13px; color:var(--muted); text-align:center; line-height:1.5; margin-bottom:24px; }
+.modal-btn { width:100%; padding:15px; background:var(--text); color:white; border:none; border-radius:14px; font-size:15px; font-weight:600; cursor:pointer; font-family:'Instrument Sans',sans-serif; }
+.modal-btn.secondary { background:var(--bg); color:var(--text); border:1.5px solid var(--border); margin-top:8px; }
+.po-exercise-name { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:1px; margin-bottom:4px; }
+.po-from-to { display:flex; align-items:center; gap:12px; margin:20px 0; justify-content:center; }
+.po-weight-box { text-align:center; }
+.po-weight-big { font-family:'Bebas Neue',sans-serif; font-size:42px; letter-spacing:1px; line-height:1; }
+.po-weight-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.po-arrow { font-size:22px; color:var(--muted); }
+.toast { position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(12px); background:var(--text); color:white; padding:10px 20px; border-radius:99px; font-size:13px; font-weight:500; opacity:0; pointer-events:none; transition:all .25s; white-space:nowrap; z-index:100; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+nav { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; padding:10px 0 20px; z-index:50; }
+.nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9px; color:var(--muted); cursor:pointer; text-transform:uppercase; letter-spacing:1px; transition:color .15s; }
+.nav-item.active { color:var(--text); }
+.nav-icon { font-size:21px; }
+.page { display:none; padding-bottom:80px; }
+.page.active { display:block; }
+.page-title { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:2px; padding:28px 22px 16px; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+.stat-val { font-family:'Bebas Neue',sans-serif; font-size:38px; letter-spacing:1px; line-height:1; margin-bottom:4px; }
+.stat-lbl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.loot-list { display:flex; flex-direction:column; gap:10px; }
+.loot-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; display:flex; align-items:center; gap:14px; }
+.loot-item-emoji { font-size:26px; }
+.loot-item-name { font-size:14px; font-weight:500; margin-bottom:2px; }
+.loot-item-meta { font-size:11px; color:var(--muted); }
+.schema-exercise { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; margin-bottom:10px; }
+.schema-ex-name { font-size:14px; font-weight:500; margin-bottom:4px; }
+.schema-ex-detail { font-size:12px; color:var(--muted); }
+.schema-weight-row { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+.schema-weight-edit { display:flex; align-items:center; gap:8px; }
+.w-btn { width:32px; height:32px; border-radius:8px; border:1.5px solid var(--border); background:none; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-family:'Instrument Sans',sans-serif; }
+.w-btn:active { background:var(--bg); }
+.w-val { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1px; min-width:52px; text-align:center; }
+.schema-times { font-size:11px; color:var(--muted); }
+</style>
+<!-- Login screen -->
+<style>
+#loginScreen {
+  position:fixed; inset:0; background:var(--bg);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  z-index:999; padding:40px 28px;
+}
+.login-logo { font-family:'Bebas Neue',sans-serif; font-size:48px; letter-spacing:4px; margin-bottom:8px; }
+.login-sub { font-size:13px; color:var(--muted); margin-bottom:48px; text-align:center; }
+.login-label { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:8px; align-self:flex-start; width:100%; max-width:320px; }
+.login-input {
+  width:100%; max-width:320px;
+  padding:14px 16px;
+  border:1.5px solid var(--border);
+  border-radius:14px;
+  font-size:16px;
+  font-family:'Instrument Sans',sans-serif;
+  background:var(--surface);
+  outline:none;
+  margin-bottom:12px;
+}
+.login-input:focus { border-color:var(--text); }
+.login-btn {
+  width:100%; max-width:320px;
+  padding:15px;
+  background:var(--text); color:white;
+  border:none; border-radius:14px;
+  font-size:15px; font-weight:600;
+  cursor:pointer;
+  font-family:'Instrument Sans',sans-serif;
+  transition:opacity .15s;
+}
+.login-btn:disabled { opacity:.4; cursor:not-allowed; }
+.login-hint { font-size:12px; color:var(--muted); margin-top:14px; text-align:center; max-width:280px; line-height:1.5; }
+.sync-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:#ccc; display:inline-block;
+  margin-right:5px; transition:background .3s;
+}
+.sync-dot.synced { background:#4ade80; }
+.sync-dot.syncing { background:#facc15; animation:pulse 1s infinite; }
+.sync-dot.error { background:#f87171; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-logo">GYM RPG</div>
+  <div class="login-sub">Voer je naam in om je progress te laden</div>
+  <div class="login-label">Jouw naam</div>
+  <input class="login-input" id="loginInput" type="text" placeholder="bijv. stan" autocomplete="off" autocapitalize="none"
+    onkeydown="if(event.key==='Enter')doLogin()">
+  <button class="login-btn" id="loginBtn" onclick="doLogin()">Laden / Starten</button>
+  <div class="login-hint">Gebruik altijd dezelfde naam om je progress terug te laden. Hoofdletter-gevoelig.</div>
+</div>
+
+<!-- TODAY -->
+<div id="page-today" class="page active">
+  <div class="app-header">
+    <div>
+      <div class="logo">GYM RPG</div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;justify-content:flex-end">
+        <span class="sync-dot" id="syncDot"></span><span id="syncLabel">Sync</span>
+      </div>
+      <div class="header-xp" id="headerXp">0</div>
+    </div>
+  </div>
+
+  <div class="level-wrap">
+    <div class="level-card">
+      <div class="lc-top">
+        <div>
+          <div class="lc-level-label">Level</div>
+          <div class="lc-level-num" id="levelNum">1</div>
+        </div>
+        <div class="lc-title-badge" id="levelBadge">ROOKIE</div>
+      </div>
+      <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpFill" style="width:0%"></div></div>
+      <div class="xp-bar-labels">
+        <span id="xpInto">0 XP</span>
+        <span id="xpNext">100 XP to next</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chips">
+    <div class="chip">🔥 <b id="chipStreak">0</b> day streak</div>
+    <div class="chip">💪 <b id="chipGym">0</b> sessions</div>
+    <div class="chip">🏃 <b id="chipKm">0</b> km</div>
+    <div class="chip">🏆 <b id="chipLoot">0</b> loot</div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Training Day</div>
+    <div class="day-selector">
+      <button class="day-btn" id="btnDayA" onclick="selectDay('A')">
+        <div class="day-btn-label">DAY A</div>
+        <div class="day-btn-sub">Pull + Shoulders</div>
+      </button>
+      <button class="day-btn" id="btnDayB" onclick="selectDay('B')">
+        <div class="day-btn-label">DAY B</div>
+        <div class="day-btn-sub">Push + Back Width</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="section" id="gymSection" style="display:none">
+    <div class="sec-title" id="gymSectionTitle">Exercises</div>
+    <div class="card">
+      <div class="exercise-list" id="exerciseList"></div>
+      <div class="gym-footer">
+        <div>
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Session XP</div>
+          <div class="gym-xp-val" id="gymXpVal">0 XP</div>
+        </div>
+        <div class="gym-btns">
+          <button class="btn-sm" onclick="resetGym()">Reset</button>
+          <button class="btn-sm primary" id="gymLogBtn" onclick="logGym()" disabled>Log Session</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Cardio</div>
+    <div class="card cardio-card">
+      <div class="cardio-tabs">
+        <button class="c-tab active" onclick="setCardio('run',this)">🏃 Run</button>
+        <button class="c-tab" onclick="setCardio('swim',this)">🏊 Swim</button>
+        <button class="c-tab" onclick="setCardio('walk',this)">🚶 Walk</button>
+      </div>
+      <div class="km-row">
+        <div class="km-stepper">
+          <button class="km-btn" onclick="changeKm(-0.5)">−</button>
+          <div style="text-align:center">
+            <div class="km-big" id="kmDisp">0.0</div>
+            <div class="km-unit-label">km</div>
+          </div>
+          <button class="km-btn" onclick="changeKm(0.5)">+</button>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;color:#5a6600" id="cardioXpPrev"></div>
+          <div style="font-size:11px;color:var(--muted)" id="cardioXpLabel"></div>
+        </div>
+      </div>
+      <button class="log-cardio-btn" id="cardioBtn" onclick="logCardio()" disabled>Log Cardio</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Supplements</div>
+    <div class="card" id="suppCard"></div>
+  </div>
+
+  <div class="section" style="padding-bottom:20px">
+    <div class="sec-title">Protein</div>
+    <div class="card protein-card">
+      <div class="protein-top">
+        <div class="protein-ring">
+          <svg width="68" height="68" viewBox="0 0 68 68">
+            <circle cx="34" cy="34" r="28" fill="none" stroke="#E5E3DC" stroke-width="5"/>
+            <circle cx="34" cy="34" r="28" fill="none" stroke="#0F0F0F" stroke-width="5"
+              stroke-dasharray="175.93" id="ringArc" stroke-dashoffset="175.93" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-pct" id="ringPct">0%</div>
+        </div>
+        <div class="protein-info">
+          <div class="protein-goal-txt"><span id="pCurrent">0</span>g / <span id="pGoal">180</span>g</div>
+          <div class="protein-sub" id="pNote">180g remaining for +20 XP</div>
+        </div>
+      </div>
+      <div class="p-quick-btns">
+        <button class="p-quick" onclick="quickP(30,'Shake 🥤')">Shake 30g</button>
+        <button class="p-quick" onclick="quickP(25,'Chicken 🍗')">Chicken 25g</button>
+        <button class="p-quick" onclick="quickP(20,'Eggs 🥚')">Eggs 20g</button>
+        <button class="p-quick" onclick="quickP(40,'Tuna 🐟')">Tuna 40g</button>
+      </div>
+      <div class="protein-entries" id="pEntries"></div>
+      <div class="protein-add-row">
+        <input class="p-input" id="pInput" type="number" placeholder="Custom grams..." min="1" max="300">
+        <button class="p-add-btn" onclick="addProtein()">Add</button>
+      </div>
+      <div class="p-goal-note" id="pGoalNote"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div id="page-stats" class="page">
+  <div class="page-title">Statistics</div>
+  <div class="section">
+    <div class="stats-grid" id="statsGrid"></div>
+  </div>
+</div>
+
+<!-- SCHEMA -->
+<div id="page-schema" class="page">
+  <div class="page-title">Schema & Weights</div>
+  <div class="section">
+    <div class="sec-title">Day A — Pull + Shoulders</div>
+    <div id="schemaA"></div>
+  </div>
+  <div class="section" style="padding-bottom:20px">
+    <div class="sec-title">Day B — Push + Back Width</div>
+    <div id="schemaB"></div>
+  </div>
+</div>
+
+<!-- LOOT -->
+<div id="page-loot" class="page">
+  <div class="page-title">Loot Chest</div>
+  <div class="section">
+    <div class="loot-list" id="lootList"></div>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-item active" id="nav-today" onclick="showPage('today')"><div class="nav-icon">📋</div>Today</div>
+  <div class="nav-item" id="nav-stats" onclick="showPage('stats')"><div class="nav-icon">📊</div>Stats</div>
+  <div class="nav-item" id="nav-schema" onclick="showPage('schema')"><div class="nav-icon">⚙️</div>Schema</div>
+  <div class="nav-item" id="nav-loot" onclick="showPage('loot')"><div class="nav-icon">🎁</div>Loot</div>
+</nav>
+
+<!-- LOOT MODAL -->
+<div class="modal-overlay" id="lootModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="loot-emoji-big" id="lootEmoji">🎉</div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px" id="lootLvlTxt">LEVEL UP</div>
+    <div class="modal-title" id="lootName">Reward!</div>
+    <div class="modal-sub" id="lootDesc">You earned something special.</div>
+    <button class="modal-btn" onclick="closeLoot()">Claim 🏆</button>
+  </div>
+</div>
+
+<!-- PO MODAL -->
+<div class="modal-overlay" id="poModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Progressive Overload</div>
+    <div class="po-exercise-name" id="poExName">Exercise</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:4px">You've done this <span id="poSessions">2</span>x at this weight. Ready to level up?</div>
+    <div class="po-from-to">
+      <div class="po-weight-box">
+        <div class="po-weight-big" id="poFrom">20</div>
+        <div class="po-weight-label">Current kg</div>
+      </div>
+      <div class="po-arrow">→</div>
+      <div class="po-weight-box">
+        <div class="po-weight-big" id="poTo" style="color:#5a6600">22.5</div>
+        <div class="po-weight-label">Suggested kg</div>
+      </div>
+    </div>
+    <button class="modal-btn" onclick="acceptPO()">Accept New Weight 💪</button>
+    <button class="modal-btn secondary" onclick="closePO()">Keep Current Weight</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ── SUPABASE ──────────────────────────────────────────────
+const SUPA_URL = 'https://zaxoxggfglkspegojqld.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpheG94Z2dmZ2xrc3BlZ29qcWxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwNzk3ODMsImV4cCI6MjA4NzY1NTc4M30.oUeLtwATUJbOkVcG0rG1pJIxY7uag613pvi3Ju0_Hec';
+const db = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+let currentUser = null;
+let syncTimer = null;
+
+function setSyncStatus(status) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  if (!dot) return;
+  dot.className = 'sync-dot ' + status;
+  lbl.textContent = status === 'synced' ? 'Synced' : status === 'syncing' ? 'Saving...' : 'Offline';
+}
+
+async function loadFromSupabase(userId) {
+  const { data, error } = await db.from('progress').select('data').eq('user_id', userId).single();
+  if (error && error.code !== 'PGRST116') { console.error(error); return null; }
+  return data ? data.data : null;
+}
+
+async function saveToSupabase() {
+  if (!currentUser) return;
+  setSyncStatus('syncing');
+  const { error } = await db.from('progress').upsert({
+    user_id: currentUser,
+    data: S,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'user_id' });
+  setSyncStatus(error ? 'error' : 'synced');
+}
+
+async function doLogin() {
+  const input = document.getElementById('loginInput');
+  const name = input.value.trim().toLowerCase();
+  if (!name) return;
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.textContent = 'Laden...';
+  currentUser = name;
+  localStorage.setItem('gymrpg_user', name);
+  const remote = await loadFromSupabase(name);
+  if (remote) {
+    S = remote;
+    // Reset today if new day
+    if (S.day.date !== tod()) {
+      const y = new Date(); y.setDate(y.getDate()-1);
+      S.streak = (S.lastDate === y.toISOString().split('T')[0]) ? (S.streak||0)+1 : 0;
+      S.day = {...defState().day, date:tod()};
+    }
+  }
+  initWeights();
+  document.getElementById('loginScreen').style.display = 'none';
+  setSyncStatus('synced');
+  renderAll();
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(saveToSupabase, 1500); // debounce: save 1.5s after last change
+}
+
+// Auto-login if user was remembered
+window.addEventListener('load', async () => {
+  const saved = localStorage.getItem('gymrpg_user');
+  if (saved) {
+    document.getElementById('loginInput').value = saved;
+    await doLogin();
+  }
+});
+
+const SCHEMA = {
+  A: [
+    { id:'a1', name:'Weighted Chin-Ups',       sets:'4', reps:'6–8',   weight:null  },
+    { id:'a2', name:'Bench Press',              sets:'4', reps:'6–8',   weight:50    },
+    { id:'a3', name:'Barbell Squat',            sets:'3', reps:'6–8',   weight:55    },
+    { id:'a4', name:'Dumbbell Lateral Raises',  sets:'4', reps:'12–15', weight:null, noWeight:true },
+    { id:'a5', name:'Barbell Curls',            sets:'3', reps:'8–12',  weight:15    },
+    { id:'a6', name:'Leg Curl Machine',         sets:'3', reps:'10–12', weight:9     },
+  ],
+  B: [
+    { id:'b1', name:'Overhead Barbell Press',   sets:'4', reps:'6–8',   weight:30    },
+    { id:'b2', name:'Lat Pulldown (wide grip)', sets:'4', reps:'8–12',  weight:12    },
+    { id:'b3', name:'Romanian Deadlift',        sets:'3', reps:'6–8',   weight:null  },
+    { id:'b4', name:'Seated Row Machine',       sets:'3', reps:'8–12',  weight:12    },
+    { id:'b5', name:'Dumbbell Incline Press',   sets:'3', reps:'8–12',  weight:9     },
+    { id:'b6', name:'Dumbbell Hammer Curls',    sets:'3', reps:'10–12', weight:null, noWeight:true },
+  ]
+};
+
+const LOOT_POOL = [
+  { emoji:'🧖', name:'Sauna Session',        desc:'Treat yourself to a proper recovery session. You earned it.' },
+  { emoji:'👕', name:'New Workout Shirt',     desc:'Fresh fit for the gym. Pick up a new training shirt.' },
+  { emoji:'🎧', name:'New AirPods',           desc:'You\'ve been grinding hard. Upgrade your audio game.' },
+  { emoji:'🥞', name:'Protein Pancakes',      desc:'Head to Protein House Bangkok. Order the protein pancakes.' },
+  { emoji:'🥤', name:'Premium Protein Shake', desc:'Treat yourself to an expensive, delicious protein shake.' },
+  { emoji:'💆', name:'Sports Massage',        desc:'Book a massage. Your muscles will thank you.' },
+  { emoji:'👟', name:'New Training Shoes',    desc:'Fresh kicks for the gym. You\'ve earned a new pair.' },
+  { emoji:'🍱', name:'Meal Prep Sunday',      desc:'Cook a proper high-protein meal prep week.' },
+];
+
+const LEVEL_TITLES = ['ROOKIE','TRAINEE','ATHLETE','GRINDER','BEAST','ELITE','LEGEND','GOD MODE'];
+const PGOAL = 180;
+const KEY = 'gymrpg_v2';
+
+function tod(){ return new Date().toISOString().split('T')[0]; }
+
+function defState(){
+  return {
+    totalXp:0, level:1, streak:0, lastDate:null,
+    gymSessions:0, kmTotal:0, lootHistory:[],
+    weights:{}, completions:{},
+    day:{
+      date:tod(), selectedDay:null, gymLogged:false, gymExDone:[],
+      cardioDone:false, cardioKm:0, cardioType:'run',
+      creatine:false, proteinEntries:[], proteinXpGiven:false
+    }
+  };
+}
+
+let S = defState();
+
+function initWeights(){
+  ['A','B'].forEach(d=>SCHEMA[d].forEach(ex=>{
+    if(S.weights[ex.id]===undefined && ex.weight!==null) S.weights[ex.id]=ex.weight;
+    if(!S.completions[ex.id]) S.completions[ex.id]=0;
+  }));
+}
+
+// XP
+function xpForLvl(l){ return Math.round(100*Math.pow(1.6,l-1)); }
+function calcLvl(xp){ let r=xp,l=1; while(true){const n=xpForLvl(l);if(r<n)break;r-=n;l++;} return{level:l,into:r,needed:xpForLvl(l)}; }
+
+function giveXp(amt,label){
+  const before=S.level;
+  S.totalXp+=amt;
+  const{level}=calcLvl(S.totalXp);
+  S.level=level;
+  S.lastDate=tod();
+  save(); renderAll();
+  toast(`+${amt} XP — ${label}`);
+  if(level>before) setTimeout(()=>showLoot(level),700);
+}
+
+function removeXp(amt){
+  S.totalXp=Math.max(0,S.totalXp-amt);
+  const{level}=calcLvl(S.totalXp);
+  S.level=level;
+  save(); renderAll();
+}
+
+// GYM
+let currentDay=S.day.selectedDay;
+let pendingPO=null;
+let pendingPOQueue=[];
+
+function selectDay(day){
+  if(S.day.gymLogged){ toast('Session already logged today'); return; }
+  currentDay=day; S.day.selectedDay=day; save();
+  document.getElementById('btnDayA').classList.toggle('selected',day==='A');
+  document.getElementById('btnDayB').classList.toggle('selected',day==='B');
+  document.getElementById('gymSection').style.display='block';
+  document.getElementById('gymSectionTitle').textContent=day==='A'?'Day A — Exercises':'Day B — Exercises';
+  renderExercises();
+}
+
+function renderExercises(){
+  if(!currentDay) return;
+  const list=document.getElementById('exerciseList');
+  list.innerHTML=SCHEMA[currentDay].map(ex=>{
+    const done=S.day.gymExDone.includes(ex.id);
+    const w=(ex.noWeight||ex.weight===null)?null:(S.weights[ex.id]??ex.weight);
+    const comp=S.completions[ex.id]||0;
+    const showPO=w!==null&&!ex.noWeight&&comp>0&&comp%2===0&&!S.day.gymLogged;
+    return`<div class="ex-row${done?' done':''}" onclick="toggleEx('${ex.id}')">
+      <div class="ex-check">${done?'✓':''}</div>
+      <div class="ex-info">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-detail">${ex.sets} sets · ${ex.reps} reps</div>
+      </div>
+      <div style="text-align:right">
+        ${w?`<div class="ex-weight">${w}<div class="ex-weight-unit">kg</div></div>`:''}
+        ${showPO?`<div class="po-badge">↑ PO?</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  updateGymFooter();
+}
+
+function toggleEx(id){
+  if(S.day.gymLogged) return;
+  const arr=S.day.gymExDone, idx=arr.indexOf(id);
+  if(idx===-1) arr.push(id); else arr.splice(idx,1);
+  save(); renderExercises();
+}
+
+function gymXp(n){ return Math.round((25+n*5+(n>=6?10:0))*(S.streak>=3?1.1:1)); }
+
+function updateGymFooter(){
+  const c=S.day.gymExDone.length;
+  document.getElementById('gymXpVal').textContent=gymXp(c)+' XP';
+  const btn=document.getElementById('gymLogBtn');
+  btn.disabled=c===0||S.day.gymLogged;
+  if(S.day.gymLogged) btn.textContent='✓ Logged';
+}
+
+function logGym(){
+  if(S.day.gymLogged||S.day.gymExDone.length===0) return;
+  S.day.gymExDone.forEach(id=>{ S.completions[id]=(S.completions[id]||0)+1; });
+  S.day.gymLogged=true;
+  S.gymSessions=(S.gymSessions||0)+1;
+  const xp=gymXp(S.day.gymExDone.length);
+  save(); renderExercises();
+  giveXp(xp,`Gym — ${S.day.gymExDone.length} exercises`);
+  // Queue PO checks
+  pendingPOQueue=[];
+  SCHEMA[currentDay].forEach(ex=>{
+    if(ex.noWeight||ex.weight===null) return;
+    const comp=S.completions[ex.id]||0;
+    if(comp>0&&comp%2===0) pendingPOQueue.push(ex.id);
+  });
+  setTimeout(processNextPO,1200);
+}
+
+function processNextPO(){
+  if(!pendingPOQueue.length) return;
+  const id=pendingPOQueue.shift();
+  const all=[...SCHEMA.A,...SCHEMA.B];
+  const ex=all.find(e=>e.id===id);
+  if(!ex) return processNextPO();
+  const cur=S.weights[id]??ex.weight;
+  pendingPO={id,name:ex.name,current:cur,suggested:+(cur+2.5).toFixed(1)};
+  document.getElementById('poExName').textContent=ex.name;
+  document.getElementById('poFrom').textContent=cur;
+  document.getElementById('poTo').textContent=pendingPO.suggested;
+  document.getElementById('poSessions').textContent=S.completions[id];
+  document.getElementById('poModal').classList.add('show');
+}
+
+function acceptPO(){
+  if(!pendingPO) return;
+  S.weights[pendingPO.id]=pendingPO.suggested;
+  save();
+  toast(`💪 ${pendingPO.name} → ${pendingPO.suggested}kg`);
+  pendingPO=null;
+  document.getElementById('poModal').classList.remove('show');
+  renderSchema();
+  if(currentDay) renderExercises();
+  setTimeout(processNextPO,400);
+}
+
+function closePO(){
+  pendingPO=null;
+  document.getElementById('poModal').classList.remove('show');
+  setTimeout(processNextPO,400);
+}
+
+function resetGym(){
+  if(S.day.gymLogged){ toast('Already logged — cannot reset'); return; }
+  S.day.gymExDone=[]; save(); renderExercises();
+}
+
+// CARDIO
+let curKm=0, cardioType='run';
+const cardioRates={run:10,swim:10,walk:4};
+
+function setCardio(type,el){
+  cardioType=type;
+  document.querySelectorAll('.c-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  updateCardioUI();
+}
+function changeKm(d){ curKm=Math.max(0,+(curKm+d).toFixed(1)); updateCardioUI(); }
+function updateCardioUI(){
+  document.getElementById('kmDisp').textContent=curKm.toFixed(1);
+  const xp=Math.round(curKm*cardioRates[cardioType]);
+  document.getElementById('cardioXpPrev').textContent=xp>0?`+${xp}`:'';
+  document.getElementById('cardioXpLabel').textContent=xp>0?'XP':'';
+  const btn=document.getElementById('cardioBtn');
+  btn.disabled=curKm===0||S.day.cardioDone;
+  if(S.day.cardioDone) btn.textContent=`✓ ${S.day.cardioKm}km logged`;
+}
+function logCardio(){
+  if(curKm===0||S.day.cardioDone) return;
+  S.day.cardioDone=true; S.day.cardioKm=curKm; S.day.cardioType=cardioType;
+  S.kmTotal=(S.kmTotal||0)+curKm;
+  const xp=Math.round(curKm*cardioRates[cardioType]);
+  const lbl={run:'Run',swim:'Swim',walk:'Walk'};
+  save(); updateCardioUI();
+  giveXp(xp,`${lbl[cardioType]} ${curKm}km`);
+}
+
+// SUPPLEMENTS
+function renderSupps(){
+  const el=document.getElementById('suppCard');
+  if(S.day.creatine){
+    el.innerHTML=`<div class="supp-row logged" onclick="toggleSupp('creatine')">
+      <div class="supp-icon">🧪</div>
+      <div class="supp-info"><div class="supp-name">Creatine</div><div class="supp-sub">✓ Done today</div></div>
+      <div class="supp-right">
+        <div class="supp-xp">+5 XP</div>
+        <button class="undo-btn" onclick="event.stopPropagation();toggleSupp('creatine')">Undo</button>
+      </div>
+    </div>`;
+  } else {
+    el.innerHTML=`<div class="supp-row" onclick="toggleSupp('creatine')">
+      <div class="supp-icon">🧪</div>
+      <div class="supp-info"><div class="supp-name">Creatine</div><div class="supp-sub">Daily — 5g</div></div>
+      <div class="supp-right"><div class="supp-xp">+5 XP</div></div>
+    </div>`;
+  }
+}
+
+function toggleSupp(type){
+  if(type==='creatine'){
+    if(S.day.creatine){ S.day.creatine=false; save(); removeXp(5); toast('Creatine removed'); }
+    else { S.day.creatine=true; save(); giveXp(5,'Creatine taken'); }
+  }
+  renderSupps();
+}
+
+// PROTEIN
+function quickP(g,label){ addEntry(g,label); }
+function addProtein(){
+  const v=parseInt(document.getElementById('pInput').value);
+  if(!v||v<=0) return;
+  addEntry(v,'Custom');
+  document.getElementById('pInput').value='';
+}
+function addEntry(g,label){
+  S.day.proteinEntries.push({id:Date.now(),g,label});
+  save(); renderProtein(); toast(`+${g}g protein added`);
+  const total=S.day.proteinEntries.reduce((s,e)=>s+e.g,0);
+  if(total>=PGOAL&&!S.day.proteinXpGiven){ S.day.proteinXpGiven=true; save(); giveXp(20,'Protein goal reached 🎯'); }
+}
+function removeEntry(id){
+  S.day.proteinEntries=S.day.proteinEntries.filter(e=>e.id!==id);
+  const total=S.day.proteinEntries.reduce((s,e)=>s+e.g,0);
+  if(total<PGOAL&&S.day.proteinXpGiven){ S.day.proteinXpGiven=false; removeXp(20); toast('Goal un-reached — 20 XP removed'); }
+  save(); renderProtein();
+}
+function renderProtein(){
+  const entries=S.day.proteinEntries, total=entries.reduce((s,e)=>s+e.g,0);
+  const pct=Math.min(1,total/PGOAL);
+  document.getElementById('ringArc').style.strokeDashoffset=175.93*(1-pct);
+  document.getElementById('ringPct').textContent=Math.round(pct*100)+'%';
+  document.getElementById('pCurrent').textContent=total;
+  document.getElementById('pGoal').textContent=PGOAL;
+  document.getElementById('pNote').textContent=pct>=1?'✓ Goal reached! +20 XP':`${Math.max(0,PGOAL-total)}g remaining for +20 XP`;
+  document.getElementById('pGoalNote').textContent=S.day.proteinXpGiven?'🎯 +20 XP earned!':'';
+  const el=document.getElementById('pEntries');
+  el.innerHTML=entries.length===0?'':entries.map(e=>`
+    <div class="p-entry">
+      <span>${e.label}</span>
+      <span style="display:flex;align-items:center;gap:10px"><b>${e.g}g</b>
+        <button class="p-entry-remove" onclick="removeEntry(${e.id})">×</button>
+      </span>
+    </div>`).join('');
+}
+
+// LOOT
+function showLoot(level){
+  const item=LOOT_POOL[Math.floor(Math.random()*LOOT_POOL.length)];
+  S.lootHistory.unshift({...item,level,date:tod()});
+  save(); renderLoot();
+  document.getElementById('lootEmoji').textContent=item.emoji;
+  document.getElementById('lootLvlTxt').textContent=`LEVEL ${level} UNLOCKED!`;
+  document.getElementById('lootName').textContent=item.name;
+  document.getElementById('lootDesc').textContent=item.desc;
+  document.getElementById('lootModal').classList.add('show');
+}
+function closeLoot(){ document.getElementById('lootModal').classList.remove('show'); }
+
+function renderLoot(){
+  const h=S.lootHistory, el=document.getElementById('lootList');
+  el.innerHTML=h.length?h.map(i=>`
+    <div class="loot-item">
+      <div class="loot-item-emoji">${i.emoji}</div>
+      <div><div class="loot-item-name">${i.name}</div><div class="loot-item-meta">Level ${i.level} · ${i.date}</div></div>
+    </div>`).join(''):'<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:14px">Level up to unlock loot 🎁</div>';
+}
+
+// SCHEMA PAGE
+function renderSchema(){
+  ['A','B'].forEach(d=>{
+    document.getElementById('schema'+d).innerHTML=SCHEMA[d].map(ex=>{
+      const w=(ex.noWeight||ex.weight===null)?null:(S.weights[ex.id]??ex.weight);
+      const comp=S.completions[ex.id]||0;
+      return`<div class="schema-exercise">
+        <div class="schema-ex-name">${ex.name}</div>
+        <div class="schema-ex-detail">${ex.sets} sets · ${ex.reps} reps · Completed ${comp}×</div>
+        ${w!==null?`
+        <div class="schema-weight-row">
+          <div class="schema-weight-edit">
+            <button class="w-btn" onclick="adjustW('${ex.id}',-2.5)">−</button>
+            <div class="w-val">${w}kg</div>
+            <button class="w-btn" onclick="adjustW('${ex.id}',2.5)">+</button>
+          </div>
+          <div class="schema-times">Every 2 sessions → suggest +2.5kg</div>
+        </div>`:`<div style="font-size:12px;color:var(--muted);margin-top:8px">Bodyweight / no fixed weight</div>`}
+      </div>`;
+    }).join('');
+  });
+}
+
+function adjustW(id,delta){
+  S.weights[id]=Math.max(0,+((S.weights[id]||0)+delta).toFixed(1));
+  save(); renderSchema();
+  if(currentDay) renderExercises();
+  toast(`Weight updated: ${S.weights[id]}kg`);
+}
+
+// STATS
+function renderStats(){
+  document.getElementById('statsGrid').innerHTML=[
+    [S.level||1,'Level'],
+    [S.totalXp||0,'Total XP'],
+    [S.gymSessions||0,'Gym Sessions'],
+    [((S.kmTotal||0).toFixed(1)),'KM Logged'],
+    [(S.streak||0)+'','Day Streak 🔥'],
+    [S.lootHistory.length,'Loot Earned'],
+  ].map(([v,l])=>`<div class="stat-card"><div class="stat-val">${v}</div><div class="stat-lbl">${l}</div></div>`).join('');
+}
+
+// NAV
+const PAGES=['today','stats','schema','loot'];
+function showPage(p){
+  PAGES.forEach(id=>{
+    document.getElementById('page-'+id).classList.toggle('active',id===p);
+    document.getElementById('nav-'+id).classList.toggle('active',id===p);
+  });
+  if(p==='stats') renderStats();
+  if(p==='schema') renderSchema();
+  if(p==='loot') renderLoot();
+}
+
+// TOAST
+let _tt;
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('show'),2200); }
+
+// RENDER ALL
+function renderAll(){
+  const{level,into,needed}=calcLvl(S.totalXp);
+  S.level=level;
+  document.getElementById('levelNum').textContent=level;
+  document.getElementById('levelBadge').textContent=LEVEL_TITLES[Math.min(level-1,LEVEL_TITLES.length-1)];
+  document.getElementById('xpFill').style.width=(into/needed*100)+'%';
+  document.getElementById('xpInto').textContent=into+' XP';
+  document.getElementById('xpNext').textContent=needed+' XP to next';
+  document.getElementById('headerXp').textContent=S.totalXp;
+  document.getElementById('headerDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('chipStreak').textContent=S.streak||0;
+  document.getElementById('chipGym').textContent=S.gymSessions||0;
+  document.getElementById('chipKm').textContent=(S.kmTotal||0).toFixed(0);
+  document.getElementById('chipLoot').textContent=S.lootHistory.length;
+  if(S.day.selectedDay){
+    currentDay=S.day.selectedDay;
+    document.getElementById('btnDayA').classList.toggle('selected',S.day.selectedDay==='A');
+    document.getElementById('btnDayB').classList.toggle('selected',S.day.selectedDay==='B');
+    document.getElementById('gymSection').style.display='block';
+    document.getElementById('gymSectionTitle').textContent=S.day.selectedDay==='A'?'Day A — Exercises':'Day B — Exercises';
+    renderExercises();
+  }
+  if(S.day.cardioDone){
+    const btn=document.getElementById('cardioBtn');
+    btn.disabled=true; btn.textContent=`✓ ${S.day.cardioKm}km logged`;
+  }
+  renderSupps(); renderProtein(); renderLoot();
+}
+
+// renderAll() is called after login
+</script>
+</body>
+</html>
